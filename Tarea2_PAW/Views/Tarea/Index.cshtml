@@ -1,0 +1,237 @@
+﻿@model IEnumerable<Tarea2_PAW.Models.TareaModel>
+@{
+    Layout = null;
+    var user = Session["UsuarioActual"] as string ?? "(no autenticado)";
+    var recientes = new List<Tarea2_PAW.Models.TareaModel>();
+
+    if (Session["VistasRecientes"] is List<string> ids)
+    {
+        recientes = Tarea2_PAW.Helpers.TareaRepository.ObtenerTodas()
+            .Where(t => ids.Contains(t.Id)).ToList();
+    }
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>Listado de Tareas</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f4f6fa;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #007bff;
+            color: white;
+            padding: 15px 25px;
+        }
+
+        header h2 {
+            margin: 0;
+            display: inline-block;
+        }
+
+        .menu {
+            float: right;
+        }
+
+        .menu a {
+            color: white;
+            margin-left: 15px;
+            text-decoration: none;
+        }
+
+        .menu a:hover {
+            text-decoration: underline;
+        }
+
+        main {
+            padding: 30px;
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin-top: 30px;
+        }
+
+        h3 {
+            color: #333;
+            margin-top: 40px;
+        }
+
+        select, button {
+            padding: 6px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-right: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+
+        a {
+            color: #007bff;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h2>Lista pública de tareas</h2>
+        <div class="menu">
+            Usuario: @user |
+            <a href="/Tarea/Crear">Registrar tarea</a> |
+            <a href="/Tarea/MisTareas">Mis tareas</a> |
+            <a href="/Cuenta/Logout">Logout</a>
+        </div>
+    </header>
+
+    <main>
+        <div>
+            <strong>Filtros:</strong><br />
+            Categoría:
+            <select id="filtroCat">
+                <option value="">Todas</option>
+                <option value="Consola">Consola</option>
+                <option value="Web">Web</option>
+                <option value="API">API</option>
+            </select>
+            <button id="aplicarFiltros">Aplicar</button>
+        </div>
+
+        <table id="tablaTareas">
+            <thead>
+                <tr>
+                    <th>Título</th>
+                    <th>Descripción</th>
+                    <th>Autor</th>
+                    <th>Promedio</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr data-cat="@t.Categoria">
+                        <td><a href="/Tarea/Detalle/@t.Id">@t.Titulo</a></td>
+                        <td>@t.Descripcion</td>
+                        <td>@t.Autor</td>
+                        <td>@(t.Calificaciones.Count == 0 ? "Sin calificaciones" : t.Promedio.ToString())</td>
+                        <td>
+                            @if (t.Autor == user)
+                            {
+                                <a href="/Tarea/Editar/@t.Id">Editar</a>
+                                <a href="#" class="del" data-id="@t.Id">Eliminar</a>
+                            }
+                            else
+                            {
+                                <span>-</span>
+                            }
+                        </td>
+                    </tr>
+                                    }
+            </tbody>
+        </table>
+
+        @if (recientes.Any())
+{
+            <h3>Vistas recientemente</h3>
+            <ul>
+                @foreach (var r in recientes)
+                {
+                    <li><a href="/Tarea/Detalle/@r.Id">@r.Titulo</a> - @r.Autor</li>
+                }
+            </ul>
+}
+    </main>
+</body>
+</html>
+
+
+
+<script>
+    const keyFiltros = "tarea2_filtros";
+
+    // Cargar filtro guardado
+    $(function () {
+        const saved = localStorage.getItem(keyFiltros);
+        if (saved) {
+            const filtro = JSON.parse(saved);
+            $("#filtroCat").val(filtro.cat || "");
+            aplicarFiltro(filtro.cat);
+        }
+    });
+
+    // Aplicar y guardar
+    $("#aplicarFiltros").click(function () {
+        const cat = $("#filtroCat").val();
+        localStorage.setItem(keyFiltros, JSON.stringify({ cat: cat }));
+        aplicarFiltro(cat);
+    });
+
+    function aplicarFiltro(cat) {
+        $("#tablaTareas tr[data-cat]").each(function () {
+            const c = $(this).data("cat");
+            if (!cat || c === cat) $(this).show(); else $(this).hide();
+        });
+    }
+
+    $('.del').click(function (e) {
+        e.preventDefault();
+        if (!confirm('¿Eliminar tarea?')) return;
+        var id = $(this).data('id');
+        $.ajax({
+            url: '/Tarea/EliminarAjax',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ id: id }),
+            success: function (res) {
+                if (res && res.success) location.reload();
+                else alert(res.message || 'Error');
+            }
+        });
+    });
+</script>

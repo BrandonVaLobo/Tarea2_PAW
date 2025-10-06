@@ -1,0 +1,209 @@
+﻿@model Tarea2_PAW.Models.TareaModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>Registrar Tarea</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f4f6fa;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+        }
+
+        header {
+            background-color: #007bff;
+            color: white;
+            padding: 15px 25px;
+            text-align: left;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        form {
+            background-color: white;
+            display: inline-block;
+            margin-top: 40px;
+            padding: 30px 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            text-align: left;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+            color: #333;
+        }
+
+        input[type="text"], textarea, select {
+            width: 100%;
+            padding: 8px;
+            font-size: 14px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+
+        button {
+            margin-top: 20px;
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #msgServidor {
+            margin-top: 15px;
+            color: green;
+            font-weight: bold;
+        }
+
+        .error {
+            color: red;
+            font-size: 13px;
+            margin-top: 2px;
+        }
+
+        .volver {
+            display: inline-block;
+            margin-top: 25px;
+            text-decoration: none;
+            color: #007bff;
+            font-weight: bold;
+        }
+
+        .volver:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h2>Registrar Tarea</h2>
+    </header>
+
+    <form id="formTarea">
+        <label>Título:</label>
+        <input type="text" id="titulo" />
+        <div id="msgTitulo" class="error"></div>
+
+        <label>Descripción:</label>
+        <textarea id="descripcion"></textarea>
+        <div id="msgDesc" class="error"></div>
+
+        <label>Lenguajes (separados por comas):</label>
+        <input id="lenguajes" />
+
+        <label>URL del repositorio:</label>
+        <input id="repo" />
+
+        <label>Categoría:</label>
+        <select id="categoria">
+            <option value="">--Seleccionar--</option>
+            <option value="Consola">Consola</option>
+            <option value="Web">Web</option>
+            <option value="API">API</option>
+        </select>
+        <div id="msgCat" class="error"></div>
+
+        <button type="button" id="btnEnviar">Enviar</button>
+
+        <div id="msgServidor"></div>
+
+        <a href="/Tarea/Index" class="volver">Volver al listado</a>
+    </form>
+</body>
+</html>
+
+
+<script>
+    var key = 'tarea_crear_draft';
+    function guardarBorrador() {
+        var d = {
+            titulo: $('#titulo').val(),
+            descripcion: $('#descripcion').val(),
+            lenguajes: $('#lenguajes').val(),
+            repo: $('#repo').val(),
+            categoria: $('#categoria').val()
+        };
+        localStorage.setItem(key, JSON.stringify(d));
+    }
+
+    function cargarBorrador() {
+        var raw = localStorage.getItem(key);
+        if (!raw) return;
+        try {
+            var d = JSON.parse(raw);
+            $('#titulo').val(d.titulo || '');
+            $('#descripcion').val(d.descripcion || '');
+            $('#lenguajes').val(d.lenguajes || '');
+            $('#repo').val(d.repo || '');
+            $('#categoria').val(d.categoria || '');
+        } catch (e) { }
+    }
+
+    window.addEventListener('beforeunload', guardarBorrador);
+    $(function () { cargarBorrador(); });
+
+    $('#btnEnviar').click(function () {
+        $('#msgTitulo,#msgDesc,#msgCat').text('');
+        var titulo = $('#titulo').val().trim();
+        var desc = $('#descripcion').val().trim();
+        var cat = $('#categoria').val();
+        if (!titulo) { $('#msgTitulo').text('Título requerido'); return; }
+        if (!desc) { $('#msgDesc').text('Descripción requerida'); return; }
+        if (!cat) { $('#msgCat').text('Seleccione categoría'); return; }
+
+        var payload = {
+            Titulo: titulo,
+            Descripcion: desc,
+            Lenguajes: ($('#lenguajes').val() || '').split(',').map(x => x.trim()).filter(Boolean),
+            RepoUrl: $('#repo').val().trim(),
+            Categoria: cat
+        };
+
+        $.ajax({
+            url: '/Tarea/CrearAjax',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function (res) {
+                if (res && res.success) {
+                    localStorage.removeItem(key);
+                    $('#msgServidor').css('color', 'green').text('Tarea registrada. Redirigiendo...');
+                    setTimeout(() => window.location = '/Tarea', 1200);
+                } else {
+                    $('#msgServidor').css('color', 'red').text(res.message || 'Error');
+                }
+            },
+            error: function () {
+                $('#msgServidor').css('color', 'red').text('Error de conexión');
+            }
+        });
+    });
+</script>

@@ -1,0 +1,18 @@
+[
+  {
+    "Id": "7a9335b2-7cc2-4caa-9d46-3c60ee5c6d76",
+    "Titulo": "Programacion Avanzada en Web",
+    "Descripcion": "Prueba",
+    "Lenguajes": [
+      "C#",
+      "JavaScript"
+    ],
+    "RepoUrl": "www.git.com",
+    "Categoria": "Web",
+    "Autor": "Brandon Valverde",
+    "Creado": "2025-10-06T06:56:56.8070987Z",
+    "Calificaciones": [],
+    "Promedio": 0.0,
+    "Comentarios": []
+  }
+]

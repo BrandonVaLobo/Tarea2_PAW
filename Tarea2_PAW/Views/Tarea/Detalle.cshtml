@@ -1,0 +1,250 @@
+﻿@model Tarea2_PAW.Models.TareaModel
+@{
+    Layout = null;
+    var user = Session["UsuarioActual"] as string ?? "(no autenticado)";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>@Model.Titulo</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f4f6fa;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        header {
+            background-color: #007bff;
+            color: white;
+            padding: 15px 25px;
+        }
+
+        main {
+            max-width: 700px;
+            background: white;
+            margin: 40px auto;
+            padding: 30px 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+
+        p {
+            margin: 8px 0;
+        }
+
+        a {
+            color: #007bff;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        hr {
+            margin: 30px 0;
+            border: none;
+            border-top: 1px solid #ddd;
+        }
+
+        select, textarea, button {
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        select {
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 60px;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            resize: vertical;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        li {
+            background: #f7f9fc;
+            border: 1px solid #e1e5ec;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+
+        .volver {
+            display: inline-block;
+            margin-top: 20px;
+            text-decoration: none;
+            color: #007bff;
+            font-weight: bold;
+        }
+
+        .volver:hover {
+            text-decoration: underline;
+        }
+
+        #msgCalif, #msgComent {
+            margin-top: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h2>@Model.Titulo</h2>
+    </header>
+
+    <main>
+        <p><strong>Autor:</strong> @Model.Autor</p>
+        <p><strong>Categoría:</strong> @Model.Categoria</p>
+        <p><strong>Lenguajes:</strong> @string.Join(", ", Model.Lenguajes)</p>
+        <p><strong>Descripción:</strong> @Model.Descripcion</p>
+        <p><strong>Repositorio:</strong> <a href="@Model.RepoUrl" target="_blank">@Model.RepoUrl</a></p>
+        <p><strong>Promedio actual:</strong> <span id="promedio">@Model.Promedio</span></p>
+        <a href="/Tarea" class="volver">← Volver</a>
+
+        <hr />
+
+        <h3>Calificar esta tarea</h3>
+        <select id="puntuacion">
+            <option value="">Seleccione una calificación</option>
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+            <option>5</option>
+        </select>
+        <button id="btnCalificar">Enviar</button>
+        <div id="msgCalif" style="color:green"></div>
+
+        <hr />
+
+        <h3>Comentarios</h3>
+        <ul id="listaComentarios">
+            @if (Model.Comentarios.Any())
+            {
+                foreach (var c in Model.Comentarios.OrderByDescending(x => x.Fecha))
+                {
+                    <li><b>@c.Autor</b> (@c.Fecha.ToString("dd/MM/yyyy HH:mm")): @c.Texto</li>
+                }
+            }
+            else
+            {
+                <li>No hay comentarios aún.</li>
+            }
+        </ul>
+
+        <textarea id="comentario" placeholder="Escribe tu comentario..."></textarea><br />
+        <button id="btnComentar">Enviar comentario</button>
+        <div id="msgComent" style="color:green"></div>
+    </main>
+
+    <script>
+        // Ejemplo de manejo (puedes ajustar a tus controladores reales)
+        $("#btnCalificar").click(function () {
+            let puntuacion = $("#puntuacion").val();
+            if (!puntuacion) {
+                $("#msgCalif").css("color", "red").text("Seleccione una calificación.");
+                return;
+            }
+            $("#msgCalif").css("color", "green").text("Calificación enviada con éxito.");
+        });
+
+        $("#btnComentar").click(function () {
+            let texto = $("#comentario").val().trim();
+            if (!texto) {
+                $("#msgComent").css("color", "red").text("Debe escribir un comentario.");
+                return;
+            }
+            $("#msgComent").css("color", "green").text("Comentario enviado correctamente.");
+            $("#comentario").val("");
+        });
+    </script>
+</body>
+</html>
+
+
+<script>
+    const idTarea = '@Model.Id';
+
+    $('#btnCalificar').click(function () {
+        const p = $('#puntuacion').val();
+        if (!p) { $('#msgCalif').css('color', 'red').text('Seleccione una calificación'); return; }
+
+        $.ajax({
+            url: '/Tarea/Calificar',
+            type: 'POST',
+            data: { id: idTarea, puntuacion: p },
+            success: function (res) {
+                if (res.success) {
+                    $('#promedio').text(res.promedio);
+                    $('#msgCalif').css('color', 'green').text('Calificación enviada correctamente');
+                } else {
+                    $('#msgCalif').css('color', 'red').text(res.message);
+                }
+            },
+            error: function () {
+                $('#msgCalif').css('color', 'red').text('Error al conectar con el servidor');
+            }
+        });
+    });
+
+    $('#btnComentar').click(function () {
+        const txt = $('#comentario').val().trim();
+        if (!txt) { $('#msgComent').css('color', 'red').text('Escribe un comentario'); return; }
+
+        $.ajax({
+            url: '/Tarea/Comentar',
+            type: 'POST',
+            data: { id: idTarea, texto: txt },
+            success: function (res) {
+                if (res.success) {
+                    const nuevo = `<li><b>${res.autor}</b> (${res.fecha}): ${res.texto}</li>`;
+                    $('#listaComentarios').prepend(nuevo);
+                    $('#comentario').val('');
+                    $('#msgComent').css('color', 'green').text('Comentario agregado');
+                } else {
+                    $('#msgComent').css('color', 'red').text(res.message);
+                }
+            },
+            error: function () {
+                $('#msgComent').css('color', 'red').text('Error al conectar con el servidor');
+            }
+        });
+    });
+</script>

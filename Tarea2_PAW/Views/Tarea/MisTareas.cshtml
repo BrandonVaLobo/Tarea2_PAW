@@ -1,0 +1,209 @@
+﻿@model IEnumerable<Tarea2_PAW.Models.TareaModel>
+@{
+    Layout = null;
+    var user = Session["UsuarioActual"] as string ?? "(no autenticado)";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>Mis Tareas</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f5f7fb;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        header {
+            background-color: #007bff;
+            color: white;
+            padding: 15px 25px;
+        }
+
+        main {
+            max-width: 900px;
+            background: white;
+            margin: 40px auto;
+            padding: 25px 35px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+
+        a {
+            color: #007bff;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .filtros {
+            margin: 20px 0;
+            background-color: #f1f3f8;
+            border: 1px solid #e2e6ec;
+            padding: 12px 15px;
+            border-radius: 6px;
+        }
+
+        select, input[type="text"], button {
+            font-size: 14px;
+            margin-right: 10px;
+            padding: 6px 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #f1f3f8;
+        }
+
+        tr:hover {
+            background-color: #f9fbff;
+        }
+
+        .estrella {
+            color: gold;
+            font-size: 18px;
+        }
+
+        .sin-comentarios {
+            color: #777;
+            font-style: italic;
+        }
+
+        .acciones {
+            margin-top: 10px;
+        }
+
+        .acciones a {
+            margin-right: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h2>Mis Tareas publicadas</h2>
+    </header>
+
+    <main>
+        <div>
+            <strong>Usuario:</strong> @user |
+            <a href="/Tarea/Crear">Registrar nueva tarea</a> |
+            <a href="/Tarea">Ver todas</a> |
+            <a href="/Cuenta/Logout">Logout</a>
+        </div>
+
+        <div class="filtros">
+            <strong>Filtros:</strong>
+            Categoría:
+            <select id="fCat">
+                <option value="">Todas</option>
+                <option value="Consola">Consola</option>
+                <option value="Web">Web</option>
+                <option value="API">API</option>
+            </select>
+            Lenguaje:
+            <input type="text" id="fLang" placeholder="Ej: C#, JavaScript" />
+            <button id="btnFiltrar">Aplicar</button>
+        </div>
+
+        <table id="tabla">
+            <thead>
+                <tr>
+                    <th>Título</th>
+                    <th>Promedio</th>
+                    <th>Comentarios destacados</th>
+                    <th>Categoría</th>
+                    <th>Lenguajes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    var comentarios = t.Comentarios.OrderByDescending(c => c.Fecha).Take(2).ToList();
+                    <tr data-cat="@t.Categoria" data-lang="@string.Join(",", t.Lenguajes)">
+                        <td>@t.Titulo</td>
+                        <td>
+                            @{
+                                var prom = t.Promedio;
+                                int estrellas = (int)Math.Round(prom);
+                            }
+                            @for (int i = 0; i < estrellas; i++)
+                            {<span class="estrella">★</span>}
+                            @for (int i = estrellas; i < 5; i++)
+                            {<span class="estrella" style="color:#ccc">★</span>}
+                            <text> (@prom)</text>
+                        </td>
+                        <td>
+                            @if (comentarios.Any())
+                            {
+                                foreach (var c in comentarios)
+                                {
+                                    <div><b>@c.Autor:</b> @c.Texto</div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="sin-comentarios">Sin comentarios</div>
+                            }
+                        </td>
+                        <td>@t.Categoria</td>
+                        <td>@string.Join(", ", t.Lenguajes)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </main>
+</body>
+</html>
+
+
+<script>
+    $('#btnFiltrar').click(function () {
+        var cat = $('#fCat').val().toLowerCase();
+        var lang = $('#fLang').val().toLowerCase();
+
+        $('#tabla tr[data-cat]').each(function () {
+            var matchCat = !cat || $(this).data('cat').toLowerCase() === cat;
+            var langs = ($(this).data('lang') || '').toLowerCase();
+            var matchLang = !lang || langs.includes(lang);
+            $(this).toggle(matchCat && matchLang);
+        });
+    });
+</script>
