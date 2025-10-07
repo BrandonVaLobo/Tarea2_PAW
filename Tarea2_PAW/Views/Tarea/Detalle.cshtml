@@ -173,28 +173,6 @@
         <button id="btnComentar">Enviar comentario</button>
         <div id="msgComent" style="color:green"></div>
     </main>
-
-    <script>
-        // Ejemplo de manejo (puedes ajustar a tus controladores reales)
-        $("#btnCalificar").click(function () {
-            let puntuacion = $("#puntuacion").val();
-            if (!puntuacion) {
-                $("#msgCalif").css("color", "red").text("Seleccione una calificación.");
-                return;
-            }
-            $("#msgCalif").css("color", "green").text("Calificación enviada con éxito.");
-        });
-
-        $("#btnComentar").click(function () {
-            let texto = $("#comentario").val().trim();
-            if (!texto) {
-                $("#msgComent").css("color", "red").text("Debe escribir un comentario.");
-                return;
-            }
-            $("#msgComent").css("color", "green").text("Comentario enviado correctamente.");
-            $("#comentario").val("");
-        });
-    </script>
 </body>
 </html>
 
